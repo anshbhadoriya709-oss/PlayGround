@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Dune Rush</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17150f;font-family:Impact,"Arial Black",sans-serif;touch-action:none}canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 2px #000}#top{position:absolute;left:20px;right:20px;top:16px;display:flex;justify-content:space-between;align-items:flex-start}.panel{background:rgba(20,22,19,.78);border-left:4px solid #ffcf48;border-radius:4px;padding:8px 12px}.raceNum{font-size:34px;color:#ffe16a;line-height:.9}.small{font-family:Arial,sans-serif;font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase}.lap{font-size:21px}#pos{font-size:44px;line-height:.8}#pos em{font-size:15px;font-style:normal;color:#cdd6c5}
+#minimap{position:absolute;right:22px;bottom:24px;width:170px;height:170px;border-radius:50%;background:rgba(30,38,29,.76);border:3px solid rgba(255,255,255,.75);overflow:hidden}#minimap canvas{width:100%;height:100%}
+#countdown{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font-size:112px;color:#ffe24e;opacity:0;text-align:center;-webkit-text-stroke:4px #3a2814}#message{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-size:28px;text-align:center;opacity:0;transition:.25s}
+#speed{position:absolute;left:28px;bottom:26px;font-size:54px;line-height:.8}#speed span{display:block;font:900 10px Arial;letter-spacing:2px;color:#ddd;margin-top:7px}#boost{position:absolute;left:28px;bottom:102px;width:150px;height:12px;border:2px solid #fff;background:rgba(0,0,0,.45);transform:skewX(-12deg)}#boost i{display:block;width:100%;height:100%;background:#ffb52b}
+.controls{position:absolute;inset:0;pointer-events:none}.control{pointer-events:auto;position:absolute;bottom:20px;width:78px;height:78px;border:2px solid rgba(255,255,255,.65);border-radius:50%;background:rgba(20,20,15,.42);color:#fff;font:900 25px Arial;display:none;align-items:center;justify-content:center;user-select:none}#left{left:18px}#right{left:104px}#gas{right:18px}#brake{right:104px}
+#start{position:absolute;inset:0;background:linear-gradient(135deg,rgba(24,35,20,.84),rgba(89,54,25,.55));display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:auto}#card{width:min(520px,calc(100% - 36px));padding:28px;background:rgba(18,24,17,.88);border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 60px #0006}#card h1{font-size:64px;line-height:.85;margin:0 0 16px;color:#ffc83e;text-shadow:3px 4px #6d3a18;-webkit-text-stroke:1px #fff}#card p{font:700 13px Arial;margin:0 0 20px;color:#cfd4c7;letter-spacing:.4px}button{font:900 18px Impact,"Arial Black";letter-spacing:1px;border:0;border-radius:3px;padding:14px 34px;background:#ffc83e;color:#38250f;cursor:pointer;box-shadow:0 5px #9d6617}.keys{display:flex;justify-content:center;gap:8px;margin:14px 0 18px}.keys b{width:42px;height:42px;border:1px solid #6d7665;border-radius:4px;display:grid;place-items:center;font:900 15px Arial;color:#fff}
+@media(max-width:700px),(pointer:coarse){.control{display:flex}#boost{bottom:112px}#minimap{width:118px;height:118px;right:12px;bottom:112px}.panel{padding:6px 8px}.lap{font-size:17px}#top{left:10px;right:10px}#countdown{font-size:82px}#speed{bottom:20px;left:50%;transform:translateX(-50%);font-size:44px;text-align:center}#boost{left:50%;transform:translateX(-50%) skewX(-12deg);bottom:94px;width:130px}.keys{display:none}#card h1{font-size:52px}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div id="top"><div class="panel"><div id="pos">1<em>/6</em></div><div class="small">POSITION</div></div><div class="panel lap" style="text-align:right"><div id="lap">LAP 1/3</div><div class="small" id="check">CHECKPOINT 1/5</div></div></div>
+<div id="countdown">3</div><div id="message"></div><div id="boost"><i id="boostFill"></i></div><div id="speed">000<span>KM/H</span></div>
+<div id="minimap"><canvas id="map"></canvas></div></div>
+<div class="controls"><div id="left" class="control">◀</div><div id="right" class="control">▶</div><div id="brake" class="control">▼</div><div id="gas" class="control">▲</div></div>
+<div id="start"><div id="card"><h1>DUNE<br>RUSH</h1><p>6 drivers · 3 laps · desert sprint</p><div class="keys"><b>W</b><b>A</b><b>S</b><b>D</b></div><button id="play">START RACE</button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');const map=document.getElementById('map'),mctx=map.getContext('2d');
+let W,H,DPR=1,started=false,finished=false,raceTime=0,checkpoint=0,lap=1,boost=100,count=3;
+const keys={};let pointer={left:false,right:false,gas:false,brake:false};
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);map.width=300;map.height=300}addEventListener('resize',resize);resize();
+// Track shape in normalized coordinates
+const track=[{x:.11,y:.72},{x:.24,y:.55},{x:.20,y:.32},{x:.39,y:.16},{x:.63,y:.20},{x:.76,y:.38},{x:.91,y:.30},{x:.88,y:.66},{x:.67,y:.80},{x:.43,y:.76}];
+function trackPoint(t){let n=(t%track.length+track.length)%track.length,i=Math.floor(n),f=n-i,a=track[i],b=track[(i+1)%track.length],ease=f*f*(3-2*f);return{x:a.x+(b.x-a.x)*ease,y:a.y+(b.y-a.y)*ease}}
+const player={x:.11,y:.72,a:-.55,v:0,cp:0,lap:1,color:'#efb83d',name:'YOU'};const colors=['#e65c42','#57bce8','#82c84b','#d99ae7','#f4f1e6'];const rivals=[];
+for(let i=0;i<5;i++){let p=trackPoint(-.025*(i+1));rivals.push({x:p.x,y:p.y,a:-.55,v:.015+i*.001,cp:0,lap:1,color:colors[i],name:'R'+(i+1),seed:i*1.7})}
+function ground(x,y){const n=Math.sin(x*17+y*31)+Math.sin(x*43-y*19)*.5+Math.sin((x+y)*71)*.25;return n}
+function drawGround(){ctx.fillStyle='#b88a55';ctx.fillRect(0,0,W,H);ctx.beginPath();for(let i=0;i<160;i++){let x=(i*137)%W,y=(i*i*71)%H;ctx.moveTo(x,y);ctx.lineTo(x+(i%3-1)*8,y+(i%5-2)*5)}ctx.strokeStyle='rgba(105,70,38,.12)';ctx.lineWidth=1;ctx.stroke();
+// distant mesas
+ctx.fillStyle='#75563b';ctx.beginPath();ctx.moveTo(0,H*.42);ctx.lineTo(W*.12,H*.36);ctx.lineTo(W*.17,H*.42);ctx.lineTo(W*.31,H*.32);ctx.lineTo(W*.38,H*.42);ctx.lineTo(W*.55,H*.34);ctx.lineTo(W*.68,H*.42);ctx.lineTo(W*.82,H*.31);ctx.lineTo(W, H*.39);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+}
+function point(p){return{x:p.x*W,y:p.y*H}}
+function drawTrack(){ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();track.forEach((p,i)=>{let q=point(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});ctx.closePath();ctx.strokeStyle='#806d43';ctx.lineWidth=Math.max(62,Math.min(W,H)*.11);ctx.stroke();ctx.strokeStyle='#c29a5e';ctx.lineWidth=Math.max(52,Math.min(W,H)*.09);ctx.stroke();ctx.setLineDash([18,16]);ctx.strokeStyle='rgba(77,59,35,.35)';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+// track edge tire marks
+ctx.beginPath();track.forEach((p,i)=>{let q=point(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)});ctx.closePath();ctx.strokeStyle='#806d43';ctx.lineWidth=Math.max(66,Math.min(W,H)*.115);ctx.globalAlpha=.25;ctx.stroke();ctx.globalAlpha=1}
+function drawGate(p,angle,label){ctx.save();ctx.translate(p.x*W,p.y*H);ctx.rotate(angle);ctx.fillStyle='#ece7dc';ctx.fillRect(-38,-8,76,16);ctx.fillStyle='#222';for(let i=-30;i<32;i+=20)ctx.fillRect(i,-8,10,16);ctx.restore()}
+function drawCar(c,isPlayer=false){ctx.save();ctx.translate(c.x*W,c.y*H);ctx.rotate(c.a);ctx.scale(isPlayer?1.18:.95,isPlayer?1.18:.95);
+ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(-18,-11,38,25);ctx.fillStyle='#1a1a18';ctx.fillRect(-16,-17,10,7);ctx.fillRect(10,-17,10,7);ctx.fillRect(-16,10,10,7);ctx.fillRect(10,10,10,7);ctx.fillStyle=c.color;ctx.fillRect(-14,-14,28,28);ctx.fillStyle='#26343a';ctx.beginPath();ctx.moveTo(-9,-10);ctx.lineTo(7,-10);ctx.lineTo(11,2);ctx.lineTo(-11,2);ctx.fill();ctx.fillStyle='#111';ctx.fillRect(-16,-3,32,5);ctx.fillStyle=isPlayer?'#fff59b':'#fff';ctx.fillRect(-11,-15,22,3);ctx.restore()}
+function trackProgress(c){let best=0,bd=1e9;for(let i=0;i<100;i++){let p=trackPoint(i/10);let d=(c.x-p.x)**2+(c.y-p.y)**2;if(d<bd){bd=d;best=i/10}}return best}
+function update(dt){if(!started||finished)return;raceTime+=dt;let gas=pointer.gas||keys.ArrowUp||keys.KeyW,brake=pointer.brake||keys.ArrowDown||keys.KeyS,left=pointer.left||keys.ArrowLeft||keys.KeyA,right=pointer.right||keys.ArrowRight||keys.KeyD;
+if(gas){player.v+=.00055*dt}else player.v-=.00018*dt;if(brake)player.v-=.0005*dt;player.v*=Math.pow(.992,dt/16);player.v=Math.max(-.0024,Math.min(.0085,player.v));
+if((left||right)&&Math.abs(player.v)>0.0003){player.a+=(left?-1:1)*.0028*dt*(player.v>0?1:-.8)}
+if(boost>5&&(keys.ShiftLeft||keys.ShiftRight||pointer.gas&&pointer.boost)){player.v=Math.min(.0105,player.v+.00075*dt);boost-=.025*dt}else boost=Math.min(100,boost+.008*dt);
+player.x+=Math.cos(player.a)*player.v*dt;player.y+=Math.sin(player.a)*player.v*dt;
+// soft boundary and collision: push back toward nearest track
+let nearest=trackPoint(trackProgress(player)/1);let d=Math.hypot(player.x-nearest.x,player.y-nearest.y);if(d>.075){player.v*=.82;player.x-=Math.cos(player.a)*.0007*dt;player.y-=Math.sin(player.a)*.0007*dt}
+// rivals follow track and vary pace
+rivals.forEach((r,i)=>{r.v=.00315+Math.sin(raceTime*.001+i*2)*.00025+(i*.00004);r.cp+=r.v*dt;r.a=Math.atan2(trackPoint(r.cp/10+.001).y-trackPoint(r.cp/10).y,trackPoint(r.cp/10+.001).x-trackPoint(r.cp/10).x);let p=trackPoint(r.cp/10+(i%2?-.006:.006));r.x=p.x;r.y=p.y;if(r.cp>100){r.cp-=100;r.lap++}});
+let prog=trackProgress(player)*10;if(prog<1.2&&checkpoint>2){}; // checkpoint rotation handled below
+let cpIndex=Math.floor(prog/10*5)%5;if(cpIndex!==checkpoint&&cpIndex===0&&prog>8.5){lap++;checkpoint=0}else if(cpIndex>checkpoint&&cpIndex===checkpoint+1){checkpoint=cpIndex}
+if(lap>=4){finished=true;showEnd()}
+document.getElementById('lap').textContent='LAP '+Math.min(lap,3)+'/3';document.getElementById('check').textContent='CHECKPOINT '+(Math.min(checkpoint+1,5))+'/5';document.getElementById('speed').innerHTML=String(Math.round(Math.abs(player.v)*5200)).padStart(3,'0')+'<span>KM/H</span>';document.getElementById('boostFill').style.width=boost+'%';
+let positions=[player,...rivals].sort((a,b)=>((b.lap||0)*100+trackProgress(b))-((a.lap||0)*100+trackProgress(a))).indexOf(player)+1;document.getElementById('pos').innerHTML=positions+'<em>/6</em>'}
+function draw(){drawGround();drawTrack();track.forEach((p,i)=>{if(i%2===0){let n=track[(i+1)%track.length],a=Math.atan2(n.y-p.y,n.x-p.x);drawGate(p,a)}});rivals.sort((a,b)=>a.y-b.y).forEach(r=>drawCar(r));drawCar(player,true);update(16)}
+function frame(){draw();requestAnimationFrame(frame)}frame();
+// minimap
+setInterval(()=>{mctx.clearRect(0,0,300,300);mctx.fillStyle='rgba(32,43,33,.85)';mctx.fillRect(0,0,300,300);mctx.beginPath();track.forEach((p,i)=>{let x=p.x*300,y=p.y*300;i?mctx.lineTo(x,y):mctx.moveTo(x,y)});mctx.closePath();mctx.strokeStyle='#b9a06b';mctx.lineWidth=24;mctx.lineJoin='round';mctx.stroke();rivals.forEach(r=>{mctx.fillStyle=r.color;mctx.beginPath();mctx.arc(r.x*300,r.y*300,5,0,7);mctx.fill()});mctx.fillStyle='#ffe16a';mctx.beginPath();mctx.arc(player.x*300,player.y*300,8,0,7);mctx.fill()},80);
+function countdown(){let el=document.getElementById('countdown');el.style.opacity=1;el.textContent=count>0?count:'GO!';count--;if(count>=-1)setTimeout(countdown,750);else{el.style.opacity=0;started=true}}
+function showEnd(){let el=document.getElementById('message');el.style.opacity=1;el.innerHTML='<span style="color:#ffe16a;font-size:56px">FINISH!</span><br>RACE COMPLETE';}
+document.getElementById('play').onclick=()=>{document.getElementById('start').style.display='none';countdown()};
+addEventListener('keydown',e=>{keys[e.code]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=false);
+[['left','ArrowLeft'],['right','ArrowRight'],['gas','ArrowUp'],['brake','ArrowDown']].forEach(([id,key])=>{let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();pointer[id]=true});el.addEventListener('pointerup',e=>{e.preventDefault();pointer[id]=false});el.addEventListener('pointercancel',()=>pointer[id]=false)});
+</script>
+</body></html>
