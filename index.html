@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Super Over Clash</title>
+  <style>
+    :root { --lime:#caff45; --ink:#07120d; --panel:#10271c; --cream:#f5f1d7; --gold:#f6c94e; --red:#ff6767; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--cream); overflow-x:hidden; background:#07130d; }
+    body:before { content:""; position:fixed; inset:0; z-index:-2; background:radial-gradient(circle at 50% 43%,#2b7545 0 8%,#16472c 25%,#092419 58%,#06110d 100%); }
+    body:after { content:""; position:fixed; inset:-20%; z-index:-1; opacity:.13; background-image:repeating-linear-gradient(90deg,transparent 0 70px,#fff 71px 72px); transform:rotate(-7deg); }
+    .shell { min-height:100vh; display:grid; grid-template-rows:auto 1fr auto; max-width:1180px; margin:auto; padding:18px 22px 14px; }
+    header { display:flex; align-items:center; justify-content:space-between; height:56px; }
+    .brand { display:flex; align-items:center; gap:11px; font-weight:900; letter-spacing:-.5px; }
+    .brand-mark { width:38px; height:38px; border:2px solid var(--lime); border-radius:50%; display:grid; place-items:center; transform:rotate(-12deg); }
+    .brand-mark span { width:23px; height:23px; border:1px dashed var(--lime); border-radius:50%; position:relative; }
+    .brand-mark span:after { content:""; position:absolute; width:7px; height:7px; background:var(--lime); border-radius:50%; left:7px; top:7px; }
+    .brand b { color:var(--lime); }
+    .top-actions { display:flex; gap:8px; }
+    button { border:0; font:inherit; cursor:pointer; }
+    .icon-btn { width:42px;height:42px;border-radius:50%;color:var(--cream);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);font-size:17px; }
+    .icon-btn:hover { background:rgba(202,255,69,.15); }
+
+    main { min-height:660px; display:grid; grid-template-columns:210px minmax(420px,1fr) 210px; align-items:center; gap:18px; }
+    .team-card { background:rgba(7,18,13,.72); border:1px solid rgba(255,255,255,.10); border-radius:20px; padding:18px; backdrop-filter:blur(12px); }
+    .team-card.active { border-color:var(--lime); box-shadow:0 0 32px rgba(202,255,69,.08); }
+    .team-label { font-size:11px; letter-spacing:2px; text-transform:uppercase; opacity:.58; }
+    .team-name { font-family:Georgia,serif; font-size:23px; font-weight:800; margin:7px 0 16px; }
+    .score-row { display:flex; align-items:flex-end; justify-content:space-between; }
+    .big-score { font-size:47px; line-height:.9; font-weight:900; letter-spacing:-3px; }
+    .balls-left { font-size:12px; opacity:.65; text-align:right; }
+    .team-card:first-child .team-name:before { content:""; display:inline-block; width:9px;height:9px;border-radius:50%;background:var(--lime);margin-right:8px;box-shadow:0 0 12px var(--lime); }
+    .team-card:last-child .team-name:before { content:""; display:inline-block; width:9px;height:9px;border-radius:50%;background:#79aee8;margin-right:8px; }
+
+    .pitch-area { position:relative; height:620px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .phase-tag { position:absolute; top:12px; border:1px solid rgba(255,255,255,.15); background:rgba(6,17,12,.78); border-radius:30px; padding:8px 15px; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; }
+    .phase-tag b { color:var(--lime); }
+    .stadium { position:absolute; width:min(630px,48vw); height:min(630px,48vw); border-radius:50%; border:1px solid rgba(255,255,255,.06); box-shadow:inset 0 0 90px rgba(0,0,0,.18),0 30px 80px rgba(0,0,0,.28); }
+    .stadium:before { content:""; position:absolute; inset:8%; border:1px solid rgba(255,255,255,.045); border-radius:50%; }
+    .pitch { position:absolute; width:118px; height:390px; bottom:75px; border-radius:58px 58px 18px 18px; background:linear-gradient(90deg,#9a7a43,#c1a45e 48%,#9a7a43); clip-path:polygon(18% 0,82% 0,100% 100%,0 100%); box-shadow:0 12px 35px rgba(0,0,0,.32); }
+    .pitch:before,.pitch:after { content:""; position:absolute; width:72px; height:7px; border-top:3px solid rgba(255,255,255,.75); border-bottom:3px solid rgba(255,255,255,.75); left:23px; }
+    .pitch:before { top:25px }.pitch:after { bottom:25px }
+    .batsman { position:absolute; z-index:4; bottom:105px; width:70px; height:150px; transform-origin:50% 100%; }
+    .head { position:absolute; left:28px; top:4px; width:34px;height:34px;border-radius:50%;background:#182319;border:5px solid var(--lime); }
+    .helmet-grill { position:absolute; width:20px;height:15px;left:7px;top:17px;border-right:2px solid var(--lime);border-bottom:2px solid var(--lime);border-radius:0 0 10px 0; }
+    .body { position:absolute; left:21px;top:36px;width:48px;height:68px;background:var(--lime);border-radius:16px 16px 8px 8px;transform:rotate(-4deg); }
+    .body:before { content:"IND"; position:absolute; left:10px;top:20px;color:#183018;font-weight:950;font-size:10px; }
+    .bat { position:absolute; left:-5px;top:43px;width:9px;height:100px;background:#eadca5;border:2px solid #a88e51;border-radius:5px;transform-origin:50% 8%;transform:rotate(25deg); }
+    .legs { position:absolute; left:25px;top:98px;width:40px;height:50px;border-left:11px solid #f4eee0;border-right:11px solid #f4eee0; }
+    .bat-swing .batsman { animation:swing .5s cubic-bezier(.2,.8,.3,1); }
+    .bat-swing .bat { animation:batSwing .5s cubic-bezier(.2,.8,.3,1); }
+    @keyframes swing { 20%{transform:rotate(-8deg)} 55%{transform:rotate(12deg)} }
+    @keyframes batSwing { 20%{transform:rotate(-65deg)} 55%{transform:rotate(125deg)} }
+    .ball { position:absolute; z-index:5; bottom:250px; left:calc(50% - 7px); width:14px;height:14px;border-radius:50%;background:#ef3039;border:1px solid #fff3;box-shadow:inset -3px -2px 3px #8d171d,0 4px 12px #0008;opacity:0; }
+    .bowling .ball { animation:deliver .75s ease-in forwards; }
+    @keyframes deliver { 0%{transform:translateY(-150px) scale(.55);opacity:1} 75%{transform:translateY(70px) scale(1);opacity:1} 100%{transform:translateY(95px) scale(.8);opacity:0} }
+
+    .hit-effect { position:absolute; z-index:6; bottom:265px; left:50%; width:1px;height:1px;opacity:0; }
+    .hit-effect.show { animation:hit 1s ease-out; }
+    .hit-effect:before { content:"";position:absolute;width:150px;height:150px;left:-75px;top:-75px;border-radius:50%;border:3px solid var(--lime); }
+    @keyframes hit { 0%{opacity:1;transform:scale(.15)} 100%{opacity:0;transform:scale(2)} }
+
+    .controls { position:absolute; bottom:-2px; z-index:8; display:flex; flex-direction:column; align-items:center; gap:9px; }
+    .timing { width:250px; height:8px; border-radius:10px; background:rgba(0,0,0,.35); overflow:hidden; border:1px solid rgba(255,255,255,.12); }
+    .timing .sweet { position:absolute; width:70px; height:8px; margin-left:90px; background:var(--lime); border-radius:10px; }
+    .timing .marker { width:10px;height:10px;border-radius:50%;background:#fff;position:relative;top:-2px;left:0;animation:timing 1.25s linear infinite alternate; }
+    @keyframes timing { to{left:240px} }
+    .hit-btn { width:92px;height:92px;border-radius:50%;background:var(--lime);color:#183018;border:8px solid rgba(255,255,255,.25);box-shadow:0 8px 30px rgba(202,255,69,.25),inset 0 -7px 0 rgba(0,0,0,.12);font-weight:950;font-size:16px;letter-spacing:.5px; }
+    .hit-btn:active { transform:scale(.94); }
+    .hit-btn:disabled { filter:grayscale(.8); opacity:.55; cursor:not-allowed; }
+
+    .commentary { position:absolute; right:20px; bottom:20px; width:190px; text-align:right; }
+    .commentary small { display:block; opacity:.5;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:5px; }
+    .commentary strong { font-family:Georgia,serif;font-size:20px;color:var(--lime); }
+    .ball-strip { position:absolute; left:20px;bottom:24px;display:flex;gap:6px; }
+    .ball-pill { width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);font-size:12px;font-weight:800; }
+    .ball-pill.wicket { background:var(--red);color:white }.ball-pill.run { background:var(--lime);color:#173018 }
+
+    footer { height:35px; display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;text-transform:uppercase;letter-spacing:1.4px;opacity:.55; }
+    footer i { width:5px;height:5px;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime); }
+    .modal { position:fixed; inset:0; z-index:20; display:none;place-items:center;background:rgba(3,10,7,.78);backdrop-filter:blur(10px); }
+    .modal.show { display:grid; }
+    .modal-card { width:min(420px,calc(100vw - 32px)); text-align:center;border:1px solid rgba(255,255,255,.12);background:#10251a;border-radius:24px;padding:38px 28px;box-shadow:0 30px 80px #0008; }
+    .modal-card small { letter-spacing:2px;text-transform:uppercase;color:var(--lime); }.modal-card h1 { font-family:Georgia,serif;font-size:44px;margin:12px 0 8px }.modal-card p { opacity:.72;margin:0 0 22px }.primary { background:var(--lime);color:#142315;border-radius:99px;padding:14px 24px;font-weight:900 }.secondary { background:transparent;color:var(--cream);margin-left:8px;padding:14px }
+
+    @media(max-width:820px){
+      .shell{padding:8px 12px 8px}.brand{font-size:14px}.brand-mark{width:34px;height:34px}
+      main{min-height:calc(100vh - 115px);grid-template-columns:1fr 1fr;grid-template-rows:78px 1fr;gap:8px;align-items:start}.team-card{height:72px;padding:10px 12px;border-radius:14px}.team-name{font-size:16px;margin:3px 0 7px}.big-score{font-size:29px}.balls-left{font-size:10px}
+      .pitch-area{grid-column:1/-1;grid-row:2;height:calc(100vh - 205px);min-height:470px}.stadium{width:min(570px,88vw);height:min(570px,88vw)}.pitch{height:330px;bottom:85px}.batsman{bottom:105px}.phase-tag{top:4px}
+      .controls{bottom:0}.commentary{right:5px;bottom:32px;width:130px}.commentary strong{font-size:15px}.ball-strip{left:5px;bottom:42px}.ball-pill{width:27px;height:27px;font-size:10px}
+      footer{display:none}.hit-btn{width:78px;height:78px}.timing{width:210px}
+    }
+    @media(max-height:650px){.pitch-area{min-height:430px}.stadium{width:430px;height:430px}.pitch{height:280px}.batsman{bottom:80px}.controls{bottom:-8px}.phase-tag{top:0}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header><div class="brand"><div class="brand-mark"><span></span></div><div>SUPER OVER <b>CLASH</b></div></div><div class="top-actions"><button class="icon-btn" id="soundBtn" title="Toggle sound">♪</button><button class="icon-btn" id="resetBtn" title="Restart">↻</button></div></header>
+    <main>
+      <section class="team-card active" id="team1Card"><div class="team-label">Batting first</div><div class="team-name">India</div><div class="score-row"><div class="big-score"><span id="score1">0</span>/<span id="wickets1">0</span></div><div class="balls-left"><span id="balls1">6</span> balls left</div></div></section>
+      <section class="pitch-area" id="arena">
+        <div class="phase-tag" id="phaseTag">India <b>batting</b></div><div class="stadium"></div><div class="pitch"></div>
+        <div class="batsman"><div class="head"><div class="helmet-grill"></div></div><div class="body"></div><div class="bat"></div><div class="legs"></div></div>
+        <div class="ball"></div><div class="hit-effect"></div>
+        <div class="ball-strip" id="ballStrip"></div>
+        <div class="commentary"><small>On the mic</small><strong id="commentary">Ready to face!</strong></div>
+        <div class="controls"><div class="timing"><div class="sweet"></div><div class="marker"></div></div><button class="hit-btn" id="hitBtn">HIT<br>NOW</button></div>
+      </section>
+      <section class="team-card" id="team2Card"><div class="team-label">Chasing</div><div class="team-name">Australia</div><div class="score-row"><div class="big-score"><span id="score2">0</span>/<span id="wickets2">0</span></div><div class="balls-left"><span id="balls2">6</span> balls left</div></div></section>
+    </main>
+    <footer><i></i> Six balls. All-out. <i></i> One hero.</footer>
+  </div>
+  <div class="modal" id="modal"><div class="modal-card"><small id="modalSmall">Super over complete</small><h1 id="modalTitle">India win!</h1><p id="modalText"></p><button class="primary" id="playAgain">Play Again</button><button class="secondary" id="closeModal">Close</button></div></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const state = { inning:1, score:[0,0], wickets:[0,0], balls:[0,0], busy:false, finished:false, sound:true, history:[[],[]] };
+  const names=['India','Australia'];
+  let audioCtx;
+
+  function tone(freq,duration=.08,type='sine',gain=.035){ if(!state.sound)return; audioCtx ||= new(window.AudioContext||window.webkitAudioContext)(); const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(gain,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration); }
+  function markerPosition(){ const marker=document.querySelector('.marker'); const rect=marker.getBoundingRect?.() || marker.getBoundingClientRect(); const area=rect.parentElement.getBoundingClientRect(); return (rect.left-area.left)/(area.width||1); }
+  function update(){
+    for(let i=0;i<2;i++){ $('score'+(i+1)).textContent=state.score[i];$('wickets'+(i+1)).textContent=state.wickets[i];$('balls'+(i+1)).textContent=6-state.balls[i]; }
+    $('team1Card').classList.toggle('active',state.inning===1&&!state.finished); $('team2Card').classList.toggle('active',state.inning===2&&!state.finished);
+    $('phaseTag').innerHTML=state.finished?'Match <b>complete</b>':`${names[state.inning-1]} <b>batting</b>`;
+    const strip=$('ballStrip'); strip.innerHTML='';
+    state.history[state.inning-1].forEach(v=>{const b=document.createElement('span');b.className='ball-pill '+(v==='W'?'wicket':'run');b.text=v;b.textContent=v;b.textContent=v==='0'?'·':v;strip.appendChild(b)});
+  }
+  function getOutcome(){
+    const p=markerPosition(); const marker=document.querySelector('.marker'); const left=parseFloat(getComputedStyle(marker).left||0); const pos=left/250;
+    const perfect=pos>.36&&pos<.64; const good=pos>.27&&pos<.73;
+    const r=Math.random();
+    if(perfect) return r<.18?6:(r<.58?4:(r<.78?2:1));
+    if(good) return r<.12?6:(r<.25?4:(r<.42?2:(r<.74?1:0)));
+    return r<.58?0:(r<.78?1:(r<.9?2:'W'));
+  }
+  function finish(){
+    state.finished=true; $('hitBtn').disabled=true;
+    let title,text;
+    if(state.score[1]>state.score[0]) {title=`${names[1]} win!`;text=`Australia chased it with ${6-state.balls[1]} balls used.`}
+    else if(state.score[0]>state.score[1]) {title=`${names[0]} win!`;text=`India defended ${state.score[0]} runs in the super over.`}
+    else {title='It’s a tie!';text=`Both teams finished on ${state.score[0]} runs.`}
+    $('modalSmall').textContent='Super over complete';$('modalTitle').textContent=title;$('modalText').textContent=text; setTimeout(()=>$('modal').classList.add('show'),450);
+  }
+  function playBall(){
+    if(state.busy||state.finished)return; state.busy=true;$('hitBtn').disabled=true;
+    const idx=state.inning-1; const arena=$('arena'); arena.classList.add('bowling');
+    setTimeout(()=>arena.classList.add('bat-swing'),430);
+    const outcome=getOutcome();
+    setTimeout(()=>{
+      const effect=document.querySelector('.hit-effect');effect.classList.remove('show');void effect.offsetWidth;effect.classList.add('show');
+      if(outcome==='W'){state.wickets[idx]++;$('commentary').textContent='OUT! Edged away!';tone(110,.18,'sawtooth','.05')}
+      else{state.score[idx]+=outcome; const lines={0:'Dot ball — pressure!',1:'Quick single!',2:'Excellent running!',4:'FOUR! Through the gap!',6:'SIX! That’s huge!'};$('commentary').textContent=lines[outcome];tone(outcome>=4?520:280,outcome>=4?.22:.1,'square','.04')}
+      state.history[idx].push(outcome); state.balls[idx]++;
+      update(); arena.classList.remove('bat-swing','bowling');
+      setTimeout(()=>{
+        state.busy=false;
+        if(state.inning===1 && (state.balls[0]===6||state.wickets[0]>=2)){ state.inning=2;update();$('commentary').textContent=`Australia need ${state.score[0]+1} to win!`;$('hitBtn').disabled=false; }
+        else if(state.inning===2 && (state.balls[1]===6||state.wickets[1]>=2||state.score[1]>state.score[0])){ finish(); }
+        else{$('hitBtn').disabled=false}
+      },350);
+    },650);
+  }
+  function reset(){Object.assign(state,{inning:1,score:[0,0],wickets:[0,0],balls:[0,0],busy:false,finished:false,history:[[],[]]});$('modal').classList.remove('show');$('commentary').textContent='Ready to face!';$('hitBtn').disabled=false;update()}
+  $('hitBtn').addEventListener('click',()=>{tone(150,.025,'square','.02');playBall()}); $('resetBtn').addEventListener('click',reset);$('playAgain').addEventListener('click',reset);$('closeModal').addEventListener('click',()=>$('modal').classList.remove('show'));$('soundBtn').addEventListener('click',()=>{state.sound=!state.sound;$('soundBtn').textContent=state.sound?'♪':'×';tone(250,.06)});update();
+</script>
+</body>
+</html>
